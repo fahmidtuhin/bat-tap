@@ -1,0 +1,191 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BAT TAP">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACmklEQVR4Xu3dL3ITcRyHYcpU9BioaAaJQKM4QlUdB+EEOBRHQKERyIKO4gAMupLBwU42k7dJ6e4vz6PLn6ad9/uZDFsu3t3+egK7PPWyMMc3B7456JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOegu+y8ZyvvXL071+bz9fHuq32ohnBWcFTrlQDnozm6QThbox6ur/qLtdv3vth1gnzorOCt0yoFy0F0M/5T9wy3Q/a7v7v7+gDXuU2cFZ4VOOVAOugEH6WMt0PH2qbOCs0KnHCgH3QiDdJkLdIB96qzgrNApB8pBpxwoB51yoBx0ysGs8R9qern9voSv/9fN8yX8NRLlwOagUw6Ug278QbrGJbgQzgrOCp1yoBx0yoFy0CkHykGnHMwa4aGmiWU+47TGnwKlHNgcdMqBctANOEgXsk/XuEAnnBWcFTrlQDnoxh+k/22fDrBADVIOZXNgc9ApB7PObpDu36fHWOP/xbSfcmBz0CkHykF37oOUPZwVnBU65UA56Bb6Y58mDyZxKultXGcFZ4VOOVAOuoUO0okvH970T40/Xt18uvcL4azgrNApB8pB1wapNy7PirOCs0KnHCgHXRukE882m/4nHuTHdnvQx/GQnBWcFTrlQDnolAPloFMOlINOOZh11Duk3sccm3Jgc9ApB8pB1wZpekb7GP6x6hI4KzgrdMqBctC1QfpYjnlUnHtzVnBW6JQD5aDzg/FRDjqbA+WgUw5mXX77eePlYSflwOagUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlIPuN4Z1XdHB/hAgAAAAAElFTkSuQmCC">
+<title>BAT TAP</title>
+<meta property="og:title" content="BAT TAP by Fahmid Tuhin">
+<meta name="claude:search" content="Pixel art cricket ball juggling game. Drag a finger to move the bat and keep the red ball in the air. Trial version with a score, best score, spinning ball and cheering crowd.">
+<style>
+:root{--bg:#1e2c62;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{width:min(100%,calc((100vh - 24px)*0.5625));aspect-ratio:9/16;touch-action:none;user-select:none;-webkit-user-select:none}
+</style>
+<canvas id="c" width="135" height="240" aria-label="Bat and ball juggling game"></canvas>
+<script>
+const c=document.getElementById('c'),out=c.getContext('2d'),art=document.createElement('canvas');art.width=270;art.height=480;
+const g=art.getContext('2d');g.setTransform(2,0,0,2,0,0);const words=[],say=(s,y,size,col)=>words.push([s,y,size,col||'#fff']),K='#1c1620';
+const F=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
+let bat={x:67,y:180,px:67,py:180},tx=67,ty=180,ball,score=0,best=0,state='title',overAt=0,showBest=false,copied=false,muted=false,spin=0,sv=0,swing=0,t=0,bacc=0,wt=0,dir=1;
+const level=()=>score/10|0,size=()=>Math.max(.6,1-.1*level()),gust=()=>wt>=360?dir:0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+try{muted=!!localStorage.getItem('muted')}catch(e){}
+function reset(){ball={x:67,y:80,vx:0,vy:0};score=0;copied=false;sv=0;bacc=0;wt=0;tx=67;ty=180;bat={x:67,y:180,px:67,py:180}}
+reset();
+// sound is made in code; browsers allow it only after a touch
+let ac,noise,windGain,windNow=0;
+function audio(){
+ try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
+  out2=ac.createGain();out2.gain.value=muted?0:1;out2.connect(ac.destination);
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),lfo=ac.createOscillator(),depth=ac.createGain();
+  src.buffer=noise;src.loop=true;f.type='bandpass';f.frequency.value=480;f.Q.value=1.4;lfo.frequency.value=.8;depth.gain.value=220;
+  windGain=ac.createGain();windGain.gain.value=0;lfo.connect(depth);depth.connect(f.frequency);src.connect(f);f.connect(windGain);windGain.connect(out2);src.start();lfo.start();
+  const crowd=ac.createBufferSource(),low=ac.createBiquadFilter();crowdGain=ac.createGain();crowdGain.gain.value=0;crowd.buffer=noise;crowd.loop=true;low.type='lowpass';low.frequency.value=700;
+  crowd.connect(low);low.connect(crowdGain);crowdGain.connect(out2);crowd.start()}
+  if(ac.state==='suspended')ac.resume()}catch(e){ac=null}
+}
+// all tunes are made here in code; everything goes through one volume so the sound button silences it
+let out2,crowdGain,crowdNow=0,nextNote=0,beat=0;
+const TUNE=[523,0,659,784,880,784,659,0,587,0,698,880,784,0,0,0,523,0,659,784,1047,988,880,0,784,659,587,659,523,0,0,0];
+function tone(freq,when,len,vol,type){const o=ac.createOscillator(),a=ac.createGain(),s=ac.currentTime+when;o.type=type||'square';o.frequency.setValueAtTime(freq,s);
+ a.gain.setValueAtTime(.0001,s);a.gain.exponentialRampToValueAtTime(vol,s+.01);a.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(a);a.connect(out2);o.start(s);o.stop(s+len+.02)}
+function click(){if(ac&&!muted)tone(880,0,.06,.15)}
+function cheer(){if(!ac||muted)return;const now=ac.currentTime,n=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();n.buffer=noise;f.type='bandpass';f.Q.value=.8;
+ f.frequency.setValueAtTime(700,now);f.frequency.linearRampToValueAtTime(1500,now+.4);a.gain.setValueAtTime(.0001,now);a.gain.exponentialRampToValueAtTime(.5,now+.25);a.gain.exponentialRampToValueAtTime(.0001,now+1.4);
+ n.connect(f);f.connect(a);a.connect(out2);n.start(now);n.stop(now+1.5)}
+function fanfare(){if(!ac||muted)return;[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.18,.18));tone(1319,.5,.5,.18)}
+function outTune(){if(!ac||muted)return;const now=ac.currentTime;
+ // a low crowd "aah": slightly detuned voices sliding down through vowel-shaped filters
+ const mix=ac.createGain();mix.gain.setValueAtTime(.0001,now);mix.gain.exponentialRampToValueAtTime(.5,now+.12);mix.gain.exponentialRampToValueAtTime(.0001,now+1.1);mix.connect(out2);
+ const vowel=[730,1090].map(hz=>{const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=hz;f.Q.value=6;f.connect(mix);return f});
+ for(const hz of[147,175,196,220]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz*1.06,now);o.frequency.exponentialRampToValueAtTime(hz*.72,now+1.1);vowel.forEach(f=>o.connect(f));o.start(now);o.stop(now+1.15)}}
+function music(){
+ if(!ac)return;
+ const v=!muted&&state==='play'?.07:0;if(v!==crowdNow){crowdNow=v;crowdGain.gain.setTargetAtTime(v,ac.currentTime,.3)}
+ if(state==='title'&&!muted&&ac.currentTime>=nextNote){const f=TUNE[beat%TUNE.length];if(f){tone(f,0,.16,.09);if(beat%4===0)tone(f/4,0,.3,.14,'triangle')}beat++;nextNote=ac.currentTime+.16}
+}
+function knock(){
+ if(!ac||muted)return;const now=ac.currentTime;
+ const o=ac.createOscillator(),a=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(330,now);o.frequency.exponentialRampToValueAtTime(110,now+.09);
+ a.gain.setValueAtTime(.7,now);a.gain.exponentialRampToValueAtTime(.001,now+.12);o.connect(a);a.connect(out2);o.start(now);o.stop(now+.13);
+ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),b=ac.createGain();n.buffer=noise;f.type='bandpass';f.frequency.value=1800;
+ b.gain.setValueAtTime(.8,now);b.gain.exponentialRampToValueAtTime(.001,now+.05);n.connect(f);f.connect(b);b.connect(out2);n.start(now);n.stop(now+.06);
+}
+function wind(){
+ const v=!muted&&state==='play'&&wt>=300?(wt>=360?.6:.25):0;
+ if(ac&&v!==windNow){windNow=v;windGain.gain.setTargetAtTime(v,ac.currentTime,.2)}
+}
+function at(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*135,(e.clientY-r.top)/r.height*240]}
+function move(e){const[x,y]=at(e);tx=Math.max(22,Math.min(113,x));ty=Math.max(105,Math.min(205,y-14))}
+c.addEventListener('pointerdown',e=>{
+ c.setPointerCapture(e.pointerId);audio();const[x,y]=at(e);
+ if(x>107&&y<28){muted=!muted;if(out2)out2.gain.value=muted?0:1;click();try{localStorage.setItem('muted',muted?1:'')}catch(e){}wind();return}
+ if(state==='title'){if(showBest||(y>180&&y<208&&((x>8&&x<62)||(x>72&&x<126))))click();if(showBest)showBest=false;else if(y>180&&y<208){if(x>8&&x<62){reset();state='ready'}else if(x>72&&x<126)showBest=true}return}
+ if(state==='play'&&x<28&&y<28){state='pause';click();wind();return}
+ if(state==='pause'){click();state='play';return}
+ if(state==='over'){if(t-overAt>30&&y>144&&y<168){if(x>10&&x<61){click();reset();state='ready'}
+  else if(x>74&&x<125){click();const msg='I scored '+score+' in BAT TAP!';try{navigator.clipboard.writeText(msg).then(()=>copied=true,()=>{})}catch(e){}}}return}
+ move(e);if(state==='ready'){state='play';ball.vy=-2}
+});
+c.addEventListener('pointermove',e=>{if(state==='play')move(e)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';wind()}});
+function step(){
+ wind();music();if(state==='pause')return;
+ t++;bat.px=bat.x;bat.py=bat.y;bat.x+=(tx-bat.x)*.5;bat.y+=(ty-bat.y)*.5;swing*=.88;
+ if(state!=='play')return;
+ // wind: from 5 points, 1s flag warning at tick 300, then 4s of push
+ if(score>=5){wt++;if(wt===300)dir=Math.random()<.5?-1:1;if(wt>=600)wt=0}
+ bacc+=Math.min(1.5,1+.12*level());
+ let py=bat.py;
+ while(bacc>=1&&state==='play'){bacc--;moveBall(py);py=bat.y}
+}
+function moveBall(py){
+ const b=ball,oy=b.y;b.vy+=.075;b.vx+=gust()*.02;b.x+=b.vx;b.y+=b.vy;spin+=sv;sv*=.985;
+ if(b.x<7||b.x>128){b.vx*=-1;b.x=Math.max(7,Math.min(128,b.x))}
+ const before=oy+7-(py-7),after=b.y+7-(bat.y-7);
+ if(before<=2&&after>=0&&b.vy-(bat.y-bat.py)>0&&Math.abs(b.x-bat.x)<4+23*size()){
+  const up=Math.max(0,bat.py-bat.y),off=b.x-bat.x;
+  b.y=bat.y-14;b.vy=-Math.min(4.4,3.1+up*.3);b.vx=off*.04+(bat.x-bat.px)*.12;
+  sv=(off<0?-1:1)*(.3+Math.abs(off)*.008+up*.03);swing=1;score++;knock();if(score===50||score===100||score===300)fanfare();else if(score%10===0)cheer();
+  if(score>best){best=score;try{localStorage.setItem('best',best)}catch(e){}}
+ }
+ if(b.y>225){b.y=225;state='over';overAt=t;wind();outTune()}
+}
+const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function chunky(ctx,cells,u,layers){
+ for(const[r,col,drop]of layers){ctx.fillStyle=col;for(const[x,y]of cells)ctx.fillRect(x-r,y-r,u+2*r,u+2*r+(drop||0))}
+}
+function glyphCells(L,str,x0,top,k){const cells=[];[...str].forEach((ch,n)=>{const m=L[ch];if(m)for(let i=0;i<35;i++)if(m[i]==='1')cells.push([x0+(n*6+i%5+(ch==='>'?-3:ch==='<'?3:0))*k,top+(i/5|0)*k])});return cells}
+const L={'K':'10001100101010011000101001001010001','F':'11111100001000011110100001000010000','M':'10001110111010110101100011000110001','V':'10001100011000110001100010101000100','Y':'10001100010101000100001000010000100','P':'11110100011000111110100001000010000','L':'10000100001000010000100001000011111','0':'01110100011000110001100011000101110','1':'00100011000010000100001000010001110','2':'01110100010000100110010001000011111','5':'11111100001111000001000011000101110','6':'00110010001000011110100011000101110','7':'11111000010001000100010000100001000','8':'01110100011000101110100011000101110','9':'01110100011000101111000010001001100','A':'01110100011000111111100011000110001','B':'11110100011000111110100011000111110','C':'01110100011000010000100001000101110','D':'11110100011000110001100011000111110','E':'11111100001000011110100001000011111','G':'01110100011000010111100011000101110','H':'10001100011000111111100011000110001','I':'11111001000010000100001000010011111','N':'10001110011100110101100111001110001','O':'01110100011000110001100011000101110','R':'11110100011000111110101001001010001','S':'01111100001000001110000010000111110','T':'11111001000010000100001000010000100','U':'10001100011000110001100011000101110','W':'10001100011000110101101011101110001','3':'11110000010000101110000010000111110','4':'00010001100101010010111110001000010','!':'00100001000010000100001000000000100','>':'00000001000001011111000100010000000','<':'00000001000100011111010000010000000'};
+function cricketBall(cx,cy,angle){cx=Math.round(cx);cy=Math.round(cy);
+ for(let y=-7;y<=7;y++){const w=Math.floor(Math.sqrt(56-y*y));R(cx-w,cy+y,2*w+1,1,K);if(Math.abs(y)<7){const i=Math.floor(Math.sqrt(Math.max(0,42-y*y)));R(cx-i,cy+y,2*i+1,1,'#be1e28')}}
+ const co=Math.cos(angle),si=Math.sin(angle);
+ for(let u=-5;u<=5;u++){const v=angle?2*(1-u*u/25):0;R(cx+Math.round(u*co-v*si),cy+Math.round(u*si+v*co),1,1,'#f8f8f8')}
+}
+// bat built pixel by pixel on the finer grid, so it stays clean when it tilts
+function cricketBat(cx,cy,angle,scale){cx=Math.round(cx);cy=Math.round(cy);if(Math.abs(angle)<.04)angle=0;const co=Math.cos(angle),si=Math.sin(angle);
+ const local=(px,py)=>[(px*co+py*si)/scale,py*co-px*si];
+ const part=(px,py)=>{const[x,y]=local(px,py),a=Math.abs(y);
+  if(x>=-23&&x<=23&&a<=Math.min(7,3+(x+23)*.667,7-(x-20)))return 2;return x>=-39&&x<-23&&a<=3?1:0};
+ for(let py=-32;py<=32;py+=.5)for(let px=-42;px<=42;px+=.5){const p=part(px,py);if(!p)continue;
+  const[x,y]=local(px,py),edge=!part(px+1,py)||!part(px-1,py)||!part(px,py+1)||!part(px,py-1);
+  g.fillStyle=edge?K:p===1?([-35,-31,-27].some(v=>x>=v&&x<v+1&&Math.abs(y)<2)?'#9696a5':'#3c3c46'):y>=1&&y<2&&x>=-15&&x<20?'#be8c50':'#deb26e';
+  g.fillRect(cx+px,cy+py,.5,.5)}
+}
+function num(n,y,k,cx=67.5){const s=String(n),cells=[];let x=Math.round(cx-(s.length*4-1)*k/2);
+ for(const ch of s){for(let i=0;i<15;i++)if(F[+ch][i]==='1')cells.push([x+(i%3)*k,y+(i/3|0)*k]);x+=4*k}
+ chunky(g,cells,k,[[1,K],[0,'#ffffff']])}
+function poly(p,col){g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.closePath();g.fillStyle=col;g.fill();g.strokeStyle=K;g.lineWidth=1;g.stroke()}
+function draw(){
+ R(0,0,135,176,'#87ceee');for(const[x,y]of[[0,92],[54,112],[108,102]]){const X=(x+t/15)%162-27;R(X,y+4,26,7,'#f8f8f8');R(X+6,y,12,5,'#f8f8f8')}
+ for(let r=0;r<5;r++){const y=150+r*5;for(let x=(r%2)*3;x<135;x+=6){const up=[0,1,2,1][((x/6|0)+r+(t/8|0))%4];
+   R(x,y-up,4,3,['#e65a50','#fac846','#4682d2','#f8f8f8'][((x*7+y)/5|0)%4])}R(0,y+3,135,2,'#282c46')}
+ for(let i=0;i<6;i++)R(0,175+i*11,135,11,i%2?'#56ba52':'#44a446');R(0,218,135,1,'#ebf5eb');
+ if(state!=='over'&&state!=='title'){num(score,15,2);}
+ if(state!=='title'){
+ cricketBat(bat.x,bat.y,-swing*.22-(bat.x-bat.px)*.015+Math.max(-.2,Math.min(.2,(bat.py-bat.y)*.03)),size());
+ cricketBall(ball.x,ball.y,spin);
+ }
+ if(state==='play'&&wt>=300){const d=dir;R(67,58,1,16,'#000000');const f=(t/6|0)%2;
+  for(let y=0;y<9;y++){const w=16-Math.abs(y-4)*4+f;R(d>0?68:67-w,58+y,w,1,'#ffcd3c')}say(d>0?'WIND >':'< WIND',86,9,'#c4121f')}
+ if(state==='play'||state==='pause'){R(5,6,14,14,K);R(6,7,12,12,'#e13c3c');R(9,9,2,8,'#f8f8f8');R(13,9,2,8,'#f8f8f8')}
+ if(state==='ready'){say('GET READY',68,0,'#ffc432');const y=bat.y+12+((t/20|0)%2)*2;
+  R(66,y+2,3,6,K);R(64,y+4,7,1,K);R(65,y+3,5,1,K);R(52,y+10,31,13,K);R(53,y+11,29,11,'#e13c3c');say('TAP',y+20,0)}
+ if(state==='pause'){R(0,0,135,240,'rgba(28,22,32,.5)');say('PAUSED',110,0,'#ffc432');say('TAP TO PLAY',130,0)}
+ if(state==='over'){say('GAME OVER',54,0,'#ffc432');
+  R(8,64,119,70,K);R(9,65,117,68,'#f0deaa');R(12,68,111,62,'#c8a86e');R(13,69,109,60,'#f0deaa');
+  words.push(['MEDAL',82,0,'#b4501e',36],['SCORE',82,0,'#b4501e',98],['BEST',108,0,'#b4501e',98]);
+  num(score,86,2,98);num(best,112,2,98);
+  // medal: bronze from 50 points, silver from 100, gold from 300
+  const medal=score>=300?['#f5b82e','#ffe08a']:score>=100?['#aab4c2','#e6ebf2']:score>=50?['#c07a40','#e8ab74']:['#dcc78e','#e8d6a2'];
+  const disc=(r,col)=>{g.fillStyle=col;g.beginPath();g.arc(36,105,r,0,7);g.fill()};
+  if(score>=50)disc(16,K);disc(15,medal[0]);disc(11,medal[1]);
+  if(score>=50){disc(7,'#be1e28');R(30,105,13,1,'#f8f8f8')}
+  for(const[x,l]of[[12,'OK'],[76,'SHARE']]){R(x,146,47,18,K);R(x+1,147,45,14,'#f8f8f8');R(x+3,149,41,10,'#e16e28');words.push([l,157,0,'#fff',x+23])}
+  if(copied)say('SCORE COPIED!',176,0)}
+ if(state==='title'){
+  say('BAT TAP',46,0,'#ffc432');
+  cricketBall(67,83,0);
+  cricketBat(75,100,0,1);
+  for(const[x,l]of[[12,'START'],[76,'SCORE']]){R(x,187,47,18,K);R(x+1,188,45,14,'#f8f8f8');R(x+3,190,41,10,'#e16e28');words.push([l,198,0,'#fff',x+23])}
+  
+  if(showBest){R(14,112,107,62,K);R(15,113,105,60,'#f0deaa');say('BEST',128,0,'#b4501e');num(best,134,3);say('TAP TO CLOSE',167,0,'#b4501e')}
+ }
+ // sound on/off, top right
+ R(115,6,14,14,K);R(116,7,12,12,'#e13c3c');R(118,11,2,4,'#f8f8f8');R(120,10,1,6,'#f8f8f8');R(121,9,1,8,'#f8f8f8');
+ if(muted)for(let i=0;i<4;i++){R(123+i,11+i,1,1,'#f8f8f8');R(126-i,11+i,1,1,'#f8f8f8')}
+ else{R(123,11,1,4,'#f8f8f8');R(125,9,1,8,'#f8f8f8')}
+ present()
+}
+// pixel art is scaled up sharp; text is drawn afterwards at the screen's own resolution
+function present(){
+ // pixel lettering, drawn on the art canvas so it scales with everything else
+ for(const[str,y,size,col,cx=67.5]of words){const k=str==='BAT TAP'?3:str==='GAME OVER'||str==='GET READY'?2:1,x0=Math.floor(cx-(str.length*6-1)*k/2),top=y-7*k;
+  const cells=glyphCells(L,str,x0,top,k);
+  if(col!=='#b4501e'&&(str==='START'||str==='SCORE'||str==='PLAY'||str==='TAP'||str==='OK'||str==='SHARE')||str==='WIND >'||str==='< WIND'){chunky(g,cells,k,[[0,col]])}
+  else chunky(g,cells,k,col==='#b4501e'?[[0,col]]:[[1,K],[0,col]])}
+ words.length=0;
+ const w=Math.round(c.clientWidth*(devicePixelRatio||1))||540,h=Math.round(w*16/9);
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ out.imageSmoothingEnabled=false;out.drawImage(art,0,0,w,h);
+ // the credit line uses finer pixels than the rest, drawn straight onto the screen
+ if(state==='title'){const str='BY FAHMID TUHIN 2026',u=Math.max(1,Math.round(w/135*.65)),x0=Math.round((w-(str.length*6-1)*u)/2),top=Math.round(h*.945);
+  chunky(out,glyphCells(L,str,x0,top,u),u,[[u,K],[0,'#ffffff']])}
+}
+let last=0,acc=0;
+function loop(now){acc+=Math.min(100,now-(last||now));last=now;while(acc>=16.67){step();acc-=16.67}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
