@@ -1,4 +1,6 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="google-site-verification" content="c-xXazRM-91605plBxDWjBdOEDldoNCKmmi_0KHpyU0" />
 <meta name="description" content="BAT TAP is a free pixel art cricket game by Fahmid Tuhin. Keep the ball in the air with your bat and win bronze, silver and gold medals. Play in your browser.">
@@ -15,6 +17,8 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden}
 canvas{width:min(100%,calc((100vh - 24px)*0.5625));aspect-ratio:9/16;touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
+</head>
+<body>
 <canvas id="c" width="135" height="240" aria-label="Bat and ball juggling game"></canvas>
 <script>
 const c=document.getElementById('c'),out=c.getContext('2d'),art=document.createElement('canvas');art.width=270;art.height=480;
@@ -194,3 +198,5 @@ let last=0,acc=0;
 function loop(now){acc+=Math.min(100,now-(last||now));last=now;while(acc>=16.67){step();acc-=16.67}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
+</body>
+</html>
